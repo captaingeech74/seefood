@@ -2507,3 +2507,27 @@ report are in `docs/CABO_ROLLOUT.md`.
 - Structured evidence still needs a sensible dish/photo connection. Official
   sites contain ads, duplicate assets and wrong labels too; withhold dubious
   claims while retaining independently justified, useful restaurant food.
+
+### November 5, 2026 — Measure useful galleries; finish the website evidence path
+
+- Judge city enrichment primarily by restaurants with useful galleries (zero,
+  one, 2–4, 5+ and 10+ photos), then pictured dishes. Restaurant totals, publisher
+  detection and collected links are not success substitutes. Thin legitimate
+  restaurants still belong on the map and in GPS recognition.
+- Treat platform discovery, actual extraction, food/location verification and
+  live publication as separate measurable steps. A publisher fingerprint is
+  not a working API adapter. Reuse both raw and rendered evidence, branch-safe
+  official ordering links, ordinary gallery pages and existing PDF/OCR work.
+- Exact visible street/locality and a distinctive restaurant brand can prove
+  official page identity without requiring JSON-LD. Explicit permanent-closure
+  notices hold automatic publication; ordinary closed hours do not.
+- Keep the conservative first-photo lane, but do not impose its one-unmatched-
+  photo cap on a reviewed enrichment campaign. Multiple clear official food
+  photos can be useful without invented dish names. Continue to withhold
+  irrelevant, wrong-location, promotional, ingredient-only and uncertain images.
+- Maple Grove's pass added 559 useful photos across 68 restaurants, including
+  first photos at 35 venues. Five-photo coverage rose from 8 to 43 restaurants.
+  One confirmed closed listing was retired with its data preserved. The scoped
+  commands, full measurements and rollback are in `docs/MAPLE_GROVE_ENRICHMENT.md`.
+- Existing collection sources and scheduled job limits remain in place. The
+  new deep pass complements them; no paid collection/model service was enabled.

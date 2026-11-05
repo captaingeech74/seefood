@@ -19,6 +19,13 @@ MSAs, and finally all 387 MSAs.
 
 ## Current State
 
+- November 5: Maple Grove's website/platform enrichment adds multiple useful
+  gallery photos, not just a first image. Raw/rendered evidence merges, visible
+  full-address proof supplements JSON-LD, and explicit branch ordering links
+  remain branch-safe. See `docs/MAPLE_GROVE_ENRICHMENT.md` for measured gains,
+  platform capability limits, rollback and future-city runbook. Measure zero,
+  one, 2–4, 5+ and 10+ photo restaurants; raw image links are not product gains.
+
 - October 29: Maple Grove, Minnesota is a managed live city. Current Overture
   taxonomy, multi-word DoorDash city matching, and source-specific freshness
   fixes apply to future cities too. See `docs/MAPLE_GROVE_ROLLOUT.md` for measured

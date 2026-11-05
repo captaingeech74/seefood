@@ -1,10 +1,26 @@
 import {describe, it, expect} from "vitest";
-import {automaticItemEligible, routeIsDue, structuredLocationProof} from "../structuredRollout";
+import {automaticItemEligible, routeIsDue, structuredLocationProof,visibleLocationProof,hasPermanentClosureNotice} from "../structuredRollout";
 import {isBlockedWebsiteResponse} from "../../crawler/websiteV3";
 
 const venue = {"@type":"Restaurant",name:"Good Kitchen",address:{streetAddress:"123 Main Street",addressLocality:"Spokane"}};
 const html = (v: unknown) => `<script type="application/ld+json">${JSON.stringify(v)}</script>`;
 describe("city-independent structured rollout", () => {
+  it('holds explicit permanent closures, not ordinary closed hours',()=>{
+    expect(hasPermanentClosureNotice('<p>We have made the difficult decision to close this location.</p>')).toBe(true);
+    expect(hasPermanentClosureNotice('<p>Closed Mondays. Open Tuesday through Sunday.</p>')).toBe(false);
+    expect(structuredLocationProof(html(venue)+'<p>Permanently closed</p>','Good Kitchen','123 Main Street, Spokane, WA')).toBeUndefined();
+  });
+  it('accepts an equivalent visible street address but not just a brand or a city',()=>{
+    const page='<title>Good Kitchen | Our Menu</title><body>123 Main Street, Maple Grove, MN</body>';
+    expect(visibleLocationProof(page,'Good Kitchen','123 Main St, Maple Grove, MN')).toBeTruthy();
+    expect(visibleLocationProof(page,'Other Kitchen','123 Main St, Maple Grove, MN')).toBeUndefined();
+    expect(visibleLocationProof('<title>Red Robin Gourmet Burgers</title><body>123 Main Street, Maple Grove</body>','Gourmet Italia','123 Main Street, Maple Grove, MN')).toBeUndefined();
+    expect(visibleLocationProof(page,'Good Kitchen','125 Main St, Maple Grove, MN')).toBeUndefined();
+    expect(visibleLocationProof(page,'Good Kitchen','123 Main St, Rochester, NH')).toBeUndefined();
+    expect(visibleLocationProof('<title>Good Kitchen</title><body>Maple Grove</body>','Good Kitchen','123 Main St, Maple Grove, MN')).toBeUndefined();
+    expect(visibleLocationProof(page,'Good Kitchen','123 Main St N, Maple Grove, MN')).toBeTruthy();
+    expect(visibleLocationProof(page.replace('Street,','Street South,'),'Good Kitchen','123 Main St N, Maple Grove, MN')).toBeUndefined();
+  });
   it("retries access restrictions rather than mistaking them for empty menus", () => {
     expect(isBlockedWebsiteResponse(403,"Just a moment...")).toBe(true);
     expect(isBlockedWebsiteResponse(429,"")).toBe(true);

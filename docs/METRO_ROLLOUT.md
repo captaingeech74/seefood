@@ -52,7 +52,17 @@ publication. This is an identity check, not a content-depth gate.
 The founder-facing headline is verified, live, strong, and neighborhood
 availability. Keep the detailed rungs below as the diagnostic drill-down.
 
-A market is not "done" because identities were imported. Report every rung:
+A market is not "done" because identities were imported.
+
+For website enrichment, lead with restaurants having zero, one, 2–4, 5+ and
+10+ useful photos, plus directly pictured dishes. The scheduled light pass is
+not a completed city enrichment campaign. Run the reusable deep website/gallery
+pass, recover already-collected evidence, and verify live phone/desktop galleries
+before handing a city over for QA. See `MAPLE_GROVE_ENRICHMENT.md` for commands
+and the November 5 measured example. These are progress/completion measurements,
+not a reason to hide legitimate thin restaurants from maps or GPS recognition.
+
+Retain these deeper diagnostic rungs:
 
 1. Restaurants identified
 2. Have photos

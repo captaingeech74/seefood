@@ -3,6 +3,7 @@ import * as cheerio from "cheerio";
 import type { Element } from "domhandler";
 import {
   detectOrderingPlatforms,
+  detectWebsitePublishers,
   extractEmbeddedJsonMenuItems,
   extractPageAssets,
   parseCapturedMenuPayloads,
@@ -11,7 +12,7 @@ import {
   type OrderingPlatform,
 } from "../lib/menuSources";
 import type { MenuItemData } from "../lib/types";
-import { structuredLocationProof } from "../lib/structuredRollout";
+import { structuredLocationProof,visibleLocationProof } from "../lib/structuredRollout";
 import { parseMenuText } from "./pdfMenu";
 import { pythonFetchAsync, type PythonFetchResult } from "./pythonFetch";
 
@@ -56,6 +57,7 @@ export type PageEvidence = {
 };
 
 export type WebsiteV3Result = {
+  publishers?: string[];
   status: "completed" | "empty" | "blocked" | "failed";
   items: WebsiteItemEvidence[];
   namedPhotos: NamedWebsitePhoto[];
@@ -78,7 +80,7 @@ export function isBlockedWebsiteResponse(status: number, html: string): boolean 
 const JS_SHELL = /<div[^>]+id=["'](?:root|app|__next)["'][^>]*>\s*<\/div>|enable javascript/i;
 const MENU_URL_HINT = /(?:^|[\/_-])(?:food[-_]?menu|menus?|order(?:ing|-online)?)(?:[\/_-]|$)/i;
 const NON_DISH_TEXT = /^(?:menus?|home|locations?|contact|about|catering|delivery|pickup|order(?: online)?|reservations?|gift cards?|more|specials?|choose (?:a|your)|add-ons?|appetizers?|entrees?|salsas?|sides?|desserts?|drinks?|breakfast|brunch|lunch|dinner)$/i;
-const ORDERING_HOST = /(?:^|\.)(?:toasttab\.com|square\.site|squareup\.com|clover\.com|cloveronline\.com|chownow\.com|olo\.com|popmenu\.com|owner\.com|spothopper\.com|slicelife\.com|flipdish\.com|lightspeed\.app|gloriafood\.com|menufy\.com|mybistro\.online|order\.spoton\.com)$/i;
+const ORDERING_HOST = /(?:^|\.)(?:toasttab\.com|square\.site|squareup\.com|clover\.com|cloveronline\.com|chownow\.com|olo\.com|popmenu\.com|owner\.com|spothopper\.com|slicelife\.com|flipdish\.com|lightspeed\.app|gloriafood\.com|menufy\.com|mybistro\.online|order\.spoton\.com|mealkeyway\.com|kulacart\.net|alohaonlineordering\.com|beyondmenu\.com|qmenu\.us)$/i;
 const PLATFORM_MARKETING_HOST = /^(?:(?:www|get|go|blog|help|support|marketing)\.)?(?:popmenu\.com|owner\.com|spothopper\.com|menufy\.com)$/i;
 const GENERIC_RESTAURANT_WORD = /^(?:and|bar|cafe|cantina|cocina|food|grill|kitchen|mexican|restaurant|restaurants|the|temecula)$/;
 const NON_FOOD_PHOTO_LABEL = /(?:^|\b)(?:apparel|arcade|bar|bartender|banner|bottled water|building|coca cola|cocktails?|delivery|dining|drinks?|event|exterior|facebook|front|hoodies?|instagram|interior|locker room|logo|merch(?:andise)?|milk|people|powerade|reservation|shirts?|social|soda|staff|storefront|team|tees?|tiktok|twitter|uniform|wine)(?:\b|$)/i;
@@ -87,6 +89,8 @@ const DISH_MODIFIER = new Set(["blistered","braised","charred","classic","crispy
 
 /** Prefer the real asset used by common lazy-loading site builders. */
 function imageSource(node: cheerio.Cheerio<Element>): string | undefined {
+  const lightbox=node.closest('a[href]').attr('href');
+  if(lightbox&&/\.(?:avif|jpe?g|png|webp)(?:\?|$)/i.test(lightbox))return lightbox;
   return node.attr("data-image")
     ?? node.attr("data-src")
     ?? node.attr("data-lazy-src")
@@ -499,6 +503,7 @@ export function chooseAdaptiveRoute(input: {
 
 function parseHtml(url: string, html: string, method: string) {
   const platforms = detectOrderingPlatforms(html);
+  const publishers=detectWebsitePublishers(html);
   const assets = extractPageAssets(html, url);
   const items: WebsiteItemEvidence[] = [];
   const add = (batch: MenuItemData[], suffix: string, confidence: number) => {
@@ -516,9 +521,10 @@ function parseHtml(url: string, html: string, method: string) {
       });
     }
   };
-  const menuContext = MENU_URL_HINT.test(new URL(url).pathname) || /<title[^>]*>[^<]*menu/i.test(html)
+  const excludedContext=/(?:^|[\/_-])(?:events?|jobs?|careers?|press|rewards|giftcards?)(?:[\/_-]|$)/i.test(new URL(url).pathname);
+  const menuContext = !excludedContext&&(MENU_URL_HINT.test(new URL(url).pathname) || /<title[^>]*>[^<]*menu/i.test(html)
     || /(?:id|class)=["'][^"']*\bmenu\b[^"']*["']/i.test(html)
-    || /<h[1-4][^>]*>\s*(?:our\s+)?menu\s*<\/h[1-4]>/i.test(html);
+    || /<h[1-4][^>]*>\s*(?:our\s+)?menu\s*<\/h[1-4]>/i.test(html));
   const hostname=new URL(url).hostname.toLowerCase();
   const strongPlatform=(
     (/(?:popmenucloud|cdn\.popmenu\.com)/i.test(html)&&platforms.includes("popmenu")?"popmenu":undefined)
@@ -543,6 +549,7 @@ function parseHtml(url: string, html: string, method: string) {
   const internalLinks=discoverBoundedInternalLinks(html,url);
   return {
     items,
+    publishers,
     platforms,
     photos: assets.photoUrls.flatMap((value) => canonicalizeWebsiteImageUrl(value, url) ?? []),
     namedPhotos: extractNamedWebsitePhotos(html, url, method),
@@ -553,6 +560,33 @@ function parseHtml(url: string, html: string, method: string) {
     internalLinks,
     menuImages: discoverMenuImages(html, url, menuContext),
   };
+}
+
+/** Rendering is complementary evidence, not a contest for the highest dish
+ * count. Hydrated pages can have fewer visible dishes but many more photos. */
+export function mergeParsedWebsitePages(a:ReturnType<typeof parseHtml>,b:ReturnType<typeof parseHtml>):ReturnType<typeof parseHtml>{
+  return {items:mergeWebsiteItemEvidence([...a.items,...b.items]),publishers:[...new Set([...a.publishers,...b.publishers])],platforms:[...new Set([...a.platforms,...b.platforms])],
+    photos:[...new Set([...a.photos,...b.photos])],namedPhotos:[...new Map([...a.namedPhotos,...b.namedPhotos].map(p=>[p.url,p])).values()],
+    pdfs:[...new Set([...a.pdfs,...b.pdfs])],links:[...new Set([...a.links,...b.links])],internalLinks:[...new Set([...a.internalLinks,...b.internalLinks])],menuImages:[...new Set([...a.menuImages,...b.menuImages])]};
+}
+
+/** Opaque storefront IDs are useful when an official page explicitly labels
+ * the target branch. A provider URL alone or a generic directory is not proof. */
+export function discoverOfficialOrderingLinks(html:string,pageUrl:string,name:string,address?:string):string[]{
+  if(!address)return[];
+  const $=cheerio.load(html),text=normalizeMenuItemName($('body').text()),title=normalizeMenuItemName($('title').text());
+  const parts=address.split(',').map(p=>p.trim()),city=normalizeMenuItemName(parts[1]??'');
+  const streetNumber=parts[0].match(/^\d+/)?.[0];
+  const distinctive=normalizeMenuItemName(name).split(' ').filter(t=>t.length>=4&&!GENERIC_RESTAURANT_WORD.test(t));
+  if(!city||!streetNumber||!text.includes(streetNumber)||!text.includes(city)||!distinctive.some(t=>title.includes(t)))return[];
+  const links:Array<{url:string,label:string,branchAddress:boolean}>=[];
+  $('a[href]').each((_,el)=>{const node=$(el),url=safePublicUrl(node.attr('href'),pageUrl);if(!url)return;const u=new URL(url),label=normalizeMenuItemName(`${node.text()} ${node.attr('aria-label')??''}`);
+    if(!ORDERING_HOST.test(u.hostname)||PLATFORM_MARKETING_HOST.test(u.hostname)||/gift|rewards|signup|login|privacy/i.test(`${u.pathname} ${label}`))return;
+    if(!/order|ordering|takeout|pickup|to go/.test(label))return;
+    const context=normalizeMenuItemName(node.parent().text());
+    links.push({url,label,branchAddress:!node.parent().is('body,html,nav,header,footer')&&node.parent().find('a[href]').length===1&&context.length<500&&context.includes(streetNumber)&&context.includes(city)});});
+  const unique=[...new Map(links.map(l=>[l.url,l])).values()];
+  return unique.filter(l=>l.label.includes(city)||l.branchAddress||(unique.length===1&&!/\b(?:locations|choose|select)\b/.test(l.label))).map(l=>l.url);
 }
 
 function addNetworkItems(
@@ -639,10 +673,13 @@ export async function crawlWebsiteV3(
 ): Promise<WebsiteV3Result> {
   const started = Date.now();
   const maxPages = Math.min(12, Math.max(1, options.maxPages ?? 12));
-  let pageBudget=Math.min(6,maxPages),smallSite=false;
+  let pageBudget=maxPages,smallSite=false;
   const queue = [target.url], queued = new Set(queue), visited = new Set<string>();
   const allItems: WebsiteItemEvidence[] = [], namedPhotos: NamedWebsitePhoto[] = [], photos = new Set<string>(), menuImages = new Set<string>(), pdfs = new Set<string>();
   const platforms = new Set<OrderingPlatform>(), methods = new Set<string>(), routeDecisions: string[] = [], pages: PageEvidence[] = [];
+  const publishers=new Set<string>();
+  const officialStorefronts=new Set<string>();
+  const trusted=(url:string)=>officialStorefronts.has(url)||isTrustedCrawlUrl(url,target.url,target.restaurantName,target.restaurantAddress,target.marketKeys);
   let blocked = false, lastError: string | undefined;
   const routeKey=(value:string)=>{const u=new URL(value);return `${u.hostname.replace(/^www\./,"")}${u.pathname.replace(/\/$/,"")}${u.search}`;};
 
@@ -653,7 +690,7 @@ export async function crawlWebsiteV3(
     let fetched = await directFetch(requestedUrl);
     methods.add("http");
     let finalUrl = fetched.finalUrl ?? requestedUrl;
-    if (fetched.ok && !isTrustedCrawlUrl(finalUrl, target.url,target.restaurantName,target.restaurantAddress,target.marketKeys)) {
+    if (fetched.ok && !trusted(finalUrl)) {
       pages.push({ requestedUrl, finalUrl, method: fetched.method, status: fetched.status, itemCount: 0, platformCount: 0 });
       lastError = "untrusted_cross_domain_redirect";
       continue;
@@ -680,7 +717,7 @@ export async function crawlWebsiteV3(
         if (alternative.error === "access_blocked") blocked = true;
         if (!alternative.ok || !alternative.html) { lastError = alternative.error ?? lastError; continue; }
         const alternativeUrl = alternative.finalUrl ?? requestedUrl;
-        if (!isTrustedCrawlUrl(alternativeUrl, target.url,target.restaurantName,target.restaurantAddress,target.marketKeys)) { lastError = "untrusted_cross_domain_redirect"; continue; }
+        if (!trusted(alternativeUrl)) { lastError = "untrusted_cross_domain_redirect"; continue; }
         const candidate = parseHtml(alternativeUrl, alternative.html, method);
         if (method === "patchright") addNetworkItems(candidate, alternative.payloads ?? [], method, alternativeUrl);
         if (method === "crawl4ai" && alternative.markdown) {
@@ -688,8 +725,8 @@ export async function crawlWebsiteV3(
             candidate.items.push({ item, method: "crawl4ai:markdown_menu", evidenceUrl: alternativeUrl, confidence: 0.78, sourceKey: "menu_ocr", fingerprint: itemFingerprint(item) });
           }
         }
-        if (!parsed || candidate.items.length > parsed.items.length || method === "curl_cffi") {
-          parsed = candidate;
+        if (!parsed || candidate.items.length > 0 || candidate.photos.length > 0 || method === "curl_cffi") {
+          parsed = parsed?mergeParsedWebsitePages(parsed,candidate):candidate;
           fetched = alternative;
           chosenHtml = alternative.html;
           finalUrl = alternativeUrl;
@@ -725,7 +762,7 @@ export async function crawlWebsiteV3(
       sha256: createHash("sha256").update(chosenHtml).digest("hex"),
       itemCount: parsed.items.length,
       platformCount: parsed.platforms.length,
-      locationProof: structuredLocationProof(chosenHtml, target.restaurantName, target.restaurantAddress),
+      locationProof: structuredLocationProof(chosenHtml, target.restaurantName, target.restaurantAddress)??visibleLocationProof(chosenHtml,target.restaurantName,target.restaurantAddress),
     });
     parsed.items.forEach((item) => allItems.push(item));
     parsed.namedPhotos.forEach((photo) => namedPhotos.push(photo));
@@ -733,11 +770,16 @@ export async function crawlWebsiteV3(
     parsed.menuImages.forEach((photo) => menuImages.add(photo));
     parsed.pdfs.forEach((pdf) => pdfs.add(pdf));
     parsed.platforms.forEach((platform) => platforms.add(platform));
+    parsed.publishers.forEach(publisher=>publishers.add(publisher));
+    if(new URL(finalUrl).hostname.replace(/^www\./,'')===new URL(target.url).hostname.replace(/^www\./,'')){
+      const outbound=discoverOfficialOrderingLinks(chosenHtml,finalUrl,target.restaurantName,target.restaurantAddress);
+      for(const link of [...outbound].reverse())if(!queued.has(link)&&queued.size<24){officialStorefronts.add(link);queued.add(link);queue.unshift(link);routeDecisions.push(`${link}:official_branch_order_link`);}
+    }
     for (const link of parsed.links) {
       if (queued.size >= 16) break;
-      if (isTrustedCrawlUrl(link,target.url,target.restaurantName,target.restaurantAddress,target.marketKeys) && !queued.has(link)) { queued.add(link); queue.push(link); }
+      if (trusted(link) && !queued.has(link)) { queued.add(link); queue.push(link); }
     }
-    if(visited.size===1&&parsed.internalLinks.length<=18){smallSite=true;pageBudget=Math.min(maxPages,Math.max(1,parsed.internalLinks.length+1));}
+    if(visited.size===1&&parsed.internalLinks.length<=18){smallSite=true;}
     if(smallSite){
       for(const link of parsed.internalLinks){
         if(queued.size>=24)break;
@@ -767,6 +809,7 @@ export async function crawlWebsiteV3(
     pdfUrls: [...pdfs].slice(0, 10),
     pages,
     platforms: [...platforms],
+    publishers:[...publishers],
     methods: [...methods],
     routeDecisions,
     elapsedMs: Date.now() - started,

@@ -1,0 +1,39 @@
+{
+  "identityOverrides": [
+    {"entityId":"dafbf604-a2b0-4b8f-8cda-11fade48930c","allowedDomains":["angenospizzamn.com"],"evidence":"Official https://angenospizzamn.com/ and /order identify Angeno's Pizza & Pasta, 13588 80th Circle North, Maple Grove. November 5 review. Do not use the separate obsolete angenospizza.com domain."},
+    {"entityId":"f98aad0d-425d-4c6e-885c-dd3d058bc862","evidence":"Official https://crispandgreen.com/locations/maple-grove/ identifies 11704 Elm Creek Boulevard North, Maple Grove; links to the brand's shared menu. November 5 review."},
+    {"entityId":"f5fdb297-f3ca-4817-84f2-59f2a2bc1f82","evidence":"Official https://locations.pfchangs.com/mn/maplegrove/12071-elm-creek-blvd.html identifies this exact location and links its brand menu. Use the common official menu imagery, not any other restaurant. November 5 review."},
+    {"entityId":"3a51f6af-f068-4255-b1e1-5aeb044115b9","evidence":"Official https://perkinsrestaurants.com/location/perkins-restaurant-bakery-corp-1116-803425 identifies 11801 73rd Avenue North, Maple Grove. Saved exact location extraction and brand menu reviewed November 5."},
+    {"entityId":"1e4ec903-69bb-43a0-a413-fc867a8631e3","evidence":"Official https://www.thegreatgreekgrill.com/maple-grove-mn/ and https://orders.thegreatgreekgrill.com/menu/the-great-greek-mediterranean-grill-maple-grove identify 7860 Main Street and the location-specific menu. November 5 review."},
+    {"entityId":"d07617a1-7622-43d5-8484-d31114791e4f","evidence":"Official https://www.tensushimn.com/onlinelocation/ identifies both Maple Grove locations including 16362 County Road 30; their shared official gallery is suitable as unnamed restaurant food, not a fabricated dish match. November 5 review."},
+    {"entityId":"4d3c70f3-1ac7-441c-b7c6-dd2e30fa8723","evidence":"Official https://www.tensushimn.com/onlinelocation/ identifies both Maple Grove locations including 11631 Fountains Drive; their shared official gallery is suitable as unnamed restaurant food, not a fabricated dish match. November 5 review."},
+    {"entityId":"0d4d0deb-f01e-4d40-a67e-9ffd80967fd0","evidence":"Official https://www.lotusmaplegrove.com/contact/ identifies 13704 83rd Way North, Maple Grove. Retain this venue's official food gallery without unsupported dish labels. November 5 review."},
+    {"entityId":"b6503e8f-bb48-4c8e-8221-bf098396842b","evidence":"Official https://biaggis.com/locations/minnesota-maple-grove/ identifies 12051 Elm Creek Boulevard, Maple Grove and its brand menu. November 5 review."},
+    {"entityId":"de3ce252-9aa9-40b9-a3b9-f39a34803995","evidence":"Official Freddy's Maple Grove location directory and careers page identify the Maple Grove restaurant at 11600 Fountains Drive; saved menu evidence is from its exact /location/maple-grove-mn route and shared brand menu. November 5 review."}
+  ],
+  "holdEntities": ["a715c6aa-da10-4ec7-8bbb-bb1a17664ad9","e581402d-aa86-418a-8081-18c635d80823"],
+  "closures": [{"entityId":"e581402d-aa86-418a-8081-18c635d80823","url":"https://www.hometownepizzamaplegrove.com/","reason":"The official home-page announcement explicitly says the Maple Grove location closed and directs diners to Minneapolis. Verified November 5; no photos from this location are published in this pass."}],
+  "unmatchedKeys": ["a8734bd8-f147-4b85-898c-3d961029d78d|ce2cf410db1e0fc3cc87"],
+  "excludeKeys": [
+    "dafbf604-a2b0-4b8f-8cda-11fade48930c|95b517681c5ec9e4c5d8",
+    "dafbf604-a2b0-4b8f-8cda-11fade48930c|2c5d6b50781d6558e358",
+    "6a092604-906c-4a2f-8589-baad8cbae1a8|d8fc923785da14e143d9",
+    "584fdfb0-9e7f-49a6-832c-56eabc1943d6|c421c58fc085d6ed3011",
+    "08bbd9a0-ab47-42d8-a4c0-face61344e55|7363b2a56ed72f03ac24",
+    "561c4734-af05-4ddc-8769-0753a475f33f|61989d0410129d6e2e14",
+    "561c4734-af05-4ddc-8769-0753a475f33f|0a471d5e64bd2ecd1c99",
+    "561c4734-af05-4ddc-8769-0753a475f33f|515e35d15f97e0905668",
+    "2c777e8e-28fe-4ca0-8610-145a7542a26b|d85647c18f4ab490d3df",
+    "2c777e8e-28fe-4ca0-8610-145a7542a26b|ac335082c2a2e6a48356",
+    "723afb77-77db-4311-be9a-f6035639f253|d85647c18f4ab490d3df",
+    "723afb77-77db-4311-be9a-f6035639f253|ac335082c2a2e6a48356",
+    "f8323d43-eef0-419e-ad09-25e929bf6201|d85647c18f4ab490d3df",
+    "f8323d43-eef0-419e-ad09-25e929bf6201|ac335082c2a2e6a48356",
+    "c9d0b925-f05a-43fc-be26-d840c28b03fc|3ac629b752b85de3e868",
+    "c9d0b925-f05a-43fc-be26-d840c28b03fc|a4a629970a336bb1b8fb",
+    "c9d0b925-f05a-43fc-be26-d840c28b03fc|2251d5dd73f9b144b279",
+    "64837d9f-8e81-4a23-b36b-d0083e8f8786|df7f2cf78dccf0fc3c1a",
+    "64837d9f-8e81-4a23-b36b-d0083e8f8786|86550e7c618c7d899e0e",
+    "7a8b31df-7ad9-42e6-a4e8-21be2ad1b242|efad6f62ab415baf2d31"
+  ]
+}

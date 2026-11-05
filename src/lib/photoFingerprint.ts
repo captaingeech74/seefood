@@ -22,6 +22,22 @@ const DURABLE_CONTENT_QUARANTINE_REASONS = new Set([
 export function providerPhotoAssetKey(value:string):string|null{
   try{
     const u=new URL(value);let path=decodeURIComponent(u.pathname);
+    if(/^(?:dyn|dynl)\.mktgcdn\.com$/.test(u.hostname)){
+      const asset=path.match(/^(\/p\/[^/]+)(?:\/|$)/)?.[1];if(asset)return `yext:${asset}`;
+    }
+    if(u.hostname.replace(/^www\./,'')==='coldstonecreamery.com'&&path.startsWith('/assets/menu/'))return `coldstone:${path.replace(/^\/assets\/menu\/(?:\d+\/)?/,'').replace(/\.(?:webp|png|jpe?g)$/i,'')}`;
+    if(u.hostname==='cdn.sanity.io'&&path.startsWith('/images/'))return `sanity:${path}`;
+    if(path==='/_next/image'&&u.searchParams.get('url')){
+      const nested=new URL(u.searchParams.get('url')!,u.origin);
+      if(nested.hostname==='cdn.sanity.io'&&nested.pathname.startsWith('/images/'))return `sanity:${nested.pathname}`;
+      return `next-image:${nested.href}`;
+    }
+    if(/^(?:images|media-cdn)\.getbento\.com$/.test(u.hostname))return `bentobox:${path}`;
+    if(u.hostname==='static.spotapps.co'){
+      const asset=path.match(/^(\/spots\/[^/]+\/[^/]+)(?:\/|$)/)?.[1];
+      if(asset)return `spothopper:${asset}`;
+    }
+    if(path.includes('/wp-content/uploads/'))return `wordpress:${u.hostname.replace(/^www\./,'')}${path.replace(/-(?:\d{2,4}x\d{2,4}|scaled)(?=\.[a-z]+$)/i,'')}`;
     if(u.hostname==="popmenucloud.com")return `popmenu:${path.replace(/^\/cdn-cgi\/image\/[^/]+/,"")}`;
     if(u.hostname==="static-content.owner.com")return `owner:${path}`;
     if(u.hostname==="slice-menu-assets-prod.imgix.net")return `slice:${path}`;

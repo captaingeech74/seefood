@@ -740,6 +740,33 @@ export function detectOrderingPlatforms(html: string): OrderingPlatform[] {
   return PLATFORM_SIGNATURES.filter(({ test }) => test(html)).map(({ platform }) => platform);
 }
 
+/** Publisher discovery is distinct from a supported ordering adapter. Keep
+ * these hints even when there is no proprietary menu integration; the normal
+ * HTML/JSON/gallery/PDF paths still apply and retain their actual source. */
+export function detectWebsitePublishers(html:string):string[]{
+  const signatures:Record<string,RegExp>={
+    wix:/wixstatic\.com|wix-restaurants|wix\.com\/website-template/i,
+    squarespace:/squarespace(?:-cdn)?\.com|Static\.SQUARESPACE_CONTEXT/i,
+    wordpress:/wp-content\/|wp-includes\//i,
+    webflow:/webflow\.com|website-files\.com|data-wf-site/i,
+    godaddy:/wsimg\.com|godaddy\.com\/websites/i,
+    sociavore:/sociavore\.co|scvr\.co/i,
+    imenupro:/imenupro\.com/i,
+    musthavemenus:/musthavemenus\.com/i,
+    restaurantguru:/restaurantguru\.com\/widget/i,
+    heartland:/heartland(?:\.us|paymentservices\.net|restaurant\.com)|ehungry\.com/i,
+    lunchbox:/lunchbox\.io|lunchbox\.app/i,
+    touchbistro:/tbdine\.com|touchbistro\.com/i,
+    chowbus:/chowbus\.com/i,
+    menusifu:/menusifu\.|mealkeyway\.com/i,
+    khamu:/khamu\.com|kulacart\.net/i,
+    aloha:/alohaonlineordering\.com/i,
+    beyondmenu:/beyondmenu\.com/i,
+    qmenu:/qmenu\.us/i,
+  };
+  return [...detectOrderingPlatforms(html),...Object.entries(signatures).filter(([,re])=>re.test(html)).map(([name])=>name)];
+}
+
 export function detectOrderingPlatform(html: string): OrderingPlatform | null {
   return detectOrderingPlatforms(html)[0] ?? null;
 }

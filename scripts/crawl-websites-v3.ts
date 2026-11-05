@@ -67,7 +67,7 @@ async function persistWebsiteResult(pool: pg.Pool, runId: string, target: Websit
        route_evidence=excluded.route_evidence,error_detail=excluded.error_detail`,
       [runId,target.jobId,target.entityId,target.websiteId,result.status,result.methods,result.platforms,result.pages.length,result.items.length,
        result.genericPhotos.length,result.linkedPhotos.length,result.pdfUrls.length,result.elapsedMs,
-       JSON.stringify({ pages: result.pages, decisions: result.routeDecisions }),result.error?.slice(0,500) ?? null]
+       JSON.stringify({ pages: result.pages, decisions: result.routeDecisions, publishers:result.publishers??result.platforms }),result.error?.slice(0,500) ?? null]
     );
 
     for (const evidence of result.items) {

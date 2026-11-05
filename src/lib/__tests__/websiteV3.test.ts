@@ -1,6 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { attachNamedPhotosToMenuItems, canonicalizeWebsiteImageUrl, chooseAdaptiveRoute, discoverBoundedInternalLinks, discoverMenuImages, extractNamedWebsitePhotos, isTrustedCrawlUrl, mergeWebsiteItemEvidence, namedPhotoDishMatchScore, normalizeMenuItemName, parseLooseMenuDom, parseSemanticMenuDom, parseSitemapMenuLinks, parseUnpricedMenuDom, safePublicUrl } from "../../crawler/websiteV3";
 import { extractPageAssets, parseCapturedMenuPayloads } from "../menuSources";
+import {discoverOfficialOrderingLinks,mergeParsedWebsitePages} from '../../crawler/websiteV3';
+import {detectWebsitePublishers} from '../menuSources';
+
+describe('website enrichment recovery',()=>{
+  it('keeps rendered photography even when the rendered menu has fewer dishes',()=>{
+    const a={items:[{item:{name:'Pasta',source:'schema_org' as const},confidence:0.95,method:'http:schema_org',evidenceUrl:'https://example.com/menu',sourceKey:'schema_org',fingerprint:'a'},{item:{name:'Soup',source:'schema_org' as const},confidence:0.95,method:'http:schema_org',evidenceUrl:'https://example.com/menu',sourceKey:'schema_org',fingerprint:'b'}],publishers:[],platforms:[],photos:['https://example.com/a.jpg'],namedPhotos:[],pdfs:[],links:[],internalLinks:[],menuImages:[]};
+    const b={...a,items:[{...a.items[0],item:{...a.items[0].item,imageUrl:'https://example.com/pasta.jpg'}}],photos:['https://example.com/pasta.jpg']};
+    const merged=mergeParsedWebsitePages(a,b);
+    expect(merged.items).toHaveLength(2);expect(merged.items.find(x=>x.item.name==='Pasta')?.item.imageUrl).toContain('pasta');expect(merged.photos).toHaveLength(2);
+  });
+  it('follows an explicitly labeled branch order link, not another branch or a bare provider ID',()=>{
+    const html='<title>Brick &amp; Bourbon</title><body>12500 Main Street, Maple Grove, MN<a href="https://order.spoton.com/BL-123">Maple Grove Online Ordering</a><a href="https://order.spoton.com/BL-456">Eden Prairie Online Ordering</a></body>';
+    expect(discoverOfficialOrderingLinks(html,'https://brick.example','Brick and Bourbon','12500 Main Street, Maple Grove, MN')).toEqual(['https://order.spoton.com/BL-123']);
+    expect(discoverOfficialOrderingLinks(html,'https://brick.example','Other Grill','12500 Main Street, Maple Grove, MN')).toEqual([]);
+    expect(discoverOfficialOrderingLinks(html.replace('12500','99999'),'https://brick.example','Brick and Bourbon','12500 Main Street, Maple Grove, MN')).toEqual([]);
+    const branches='<title>Ten Sushi</title><body><section>16362 County Road 30, Maple Grove<a href="https://order.mealkeyway.com/one">Order Online</a></section><section>11631 Fountains Drive, Maple Grove<a href="https://order.mealkeyway.com/two">Order Online</a></section></body>';
+    expect(discoverOfficialOrderingLinks(branches,'https://ten.example','Ten Sushi','16362 County Road 30, Maple Grove, MN')).toEqual(['https://order.mealkeyway.com/one']);
+  });
+  it('discovers general and embedded menu publishers without claiming a new API adapter',()=>{
+    expect(detectWebsitePublishers('<script src="https://static.wixstatic.com/a.js"></script><iframe src="https://imenupro.com/abc"></iframe>')).toEqual(['wix','imenupro']);
+    expect(detectWebsitePublishers('<img src="https://scvr.co/a.jpg"><div>wp-content/uploads</div>')).toContain('sociavore');
+  });
+  it('uses full lightbox images rather than WordPress gallery thumbnails',()=>{
+    const photos=extractNamedWebsitePhotos('<a href="/roast-chicken.jpg"><img src="/roast-chicken-150x150.jpg" alt="Roast Chicken"></a>','https://food.example/gallery');
+    expect(photos[0].url).toBe('https://food.example/roast-chicken.jpg');
+  });
+});
 
 describe("website acquisition V3 routing", () => {
   it("escalates a blocked direct request through progressively stronger free fetchers", () => {

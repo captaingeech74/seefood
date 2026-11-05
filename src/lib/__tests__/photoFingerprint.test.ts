@@ -18,6 +18,13 @@ describe("photo fingerprints", () => {
       .toBe(providerPhotoAssetKey('https://s3.amazonaws.com/toasttab/restaurants/x.jpg'));
     expect(providerPhotoAssetKey('https://static-content.owner.com/a.jpg?w=48')).not.toBe(providerPhotoAssetKey('https://static-content.owner.com/b.jpg?w=48'));
     expect(providerPhotoAssetKey('https://unknown.example/a.jpg')).toBeNull();
+    expect(providerPhotoAssetKey('https://dyn.mktgcdn.com/p/asset/width=500,height=500')).toBe(providerPhotoAssetKey('https://dynl.mktgcdn.com/p/asset/600x400.jpg'));
+    expect(providerPhotoAssetKey('https://www.coldstonecreamery.com/assets/menu/768/cakes/product.webp')).toBe(providerPhotoAssetKey('https://www.coldstonecreamery.com/assets/menu/cakes/product.jpg'));
+    expect(providerPhotoAssetKey('https://site.example/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fproject%2Fprod%2Fasset.jpg%3Fw%3D3000&w=640&q=75')).toBe(providerPhotoAssetKey('https://cdn.sanity.io/images/project/prod/asset.jpg?w=1200'));
+    expect(providerPhotoAssetKey('https://images.getbento.com/accounts/a/media/pasta.jpg?w=400')).toBe(providerPhotoAssetKey('https://media-cdn.getbento.com/accounts/a/media/pasta.jpg?w=1200'));
+    expect(providerPhotoAssetKey('https://static.spotapps.co/spots/a6/1234/full')).toBe(providerPhotoAssetKey('https://static.spotapps.co/spots/a6/1234/medium'));
+    expect(providerPhotoAssetKey('https://food.example/wp-content/uploads/2026/10/pasta-300x200.jpg')).toBe(providerPhotoAssetKey('https://food.example/wp-content/uploads/2026/10/pasta.jpg'));
+    expect(providerPhotoAssetKey('https://food.example/wp-content/uploads/2026/10/pasta.jpg')).not.toBe(providerPhotoAssetKey('https://food.example/wp-content/uploads/2026/10/soup.jpg'));
     expect(canReactivateQuarantinedPhoto('same_provider_asset_variant','verified-hash')).toBe(false);
   });
   it("uses exact bytes for automatic identity", async () => {
