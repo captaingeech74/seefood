@@ -76,6 +76,8 @@ export function dedupeToPrimary(photos: DishPhoto[]): {
     });
   }
   primary.sort((a, b) => {
+    const ownerDelta = (a.ownerDisplayRank ?? Infinity) - (b.ownerDisplayRank ?? Infinity);
+    if (ownerDelta && !Number.isNaN(ownerDelta)) return ownerDelta;
     const scoreDelta = heroScore(b, variantCounts.get(b.id) ?? 1) - heroScore(a, variantCounts.get(a.id) ?? 1);
     if (scoreDelta !== 0) return scoreDelta;
     if (a.tier !== b.tier) return a.tier - b.tier;

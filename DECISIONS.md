@@ -2531,3 +2531,21 @@ report are in `docs/CABO_ROLLOUT.md`.
   commands, full measurements and rollback are in `docs/MAPLE_GROVE_ENRICHMENT.md`.
 - Existing collection sources and scheduled job limits remain in place. The
   new deep pass complements them; no paid collection/model service was enabled.
+
+### November 6, 2026 — Owner visual-menu preview and simpler photo consent
+
+- Kyle requested description editing, movable visual-menu cards, reversible
+  hiding, deliberate deletion, and an LRay-only paid-owner toggle. Use a
+  device-local preview while merchant authentication is not implemented. Do not
+  turn a client-side toggle into public write/delete authority or a subscription.
+- Changes apply to a whole dish/photo set, preserve photo provenance and
+  customer/management distinctions, and persist only after Save. Explicit
+  presentation order is separate from popularity; don't call the chosen lead
+  dish “most popular” merely because an owner moved it first.
+- Provide touch/mouse drag handles plus keyboard and tap-to-move alternatives.
+  No constant shaking. Hide is reversible; preview deletion requires typing
+  DELETE and does not erase source records or customer contributions.
+- Remove the photo chooser checkbox, retain a starred attestation, and preserve
+  existing automated checks and server-recorded rights grants. No new fees.
+- Scope and prerequisites for real public owner access are documented in
+  `docs/OWNER_VISUAL_MENU.md`.

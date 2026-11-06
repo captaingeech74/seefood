@@ -86,6 +86,8 @@ export interface DishPhoto {
   dishPopularityScore?: number;
   /** Explicit rank supplied by verified management; separate from inferred popularity. */
   managementPopularityRank?: number;
+  /** Explicit presentation order; never changes popularity or trust signals. */
+  ownerDisplayRank?: number;
   isHeroCandidate?: boolean;
   isStorefront?: boolean;
   isMenuPhoto?: boolean;

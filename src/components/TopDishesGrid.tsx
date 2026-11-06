@@ -83,7 +83,9 @@ export default function TopDishesGrid({
   // 3 at the end, but allow a beautiful, popular tier-2 customer photo to
   // outrank a mediocre tier-1 management image.
   const rankedList = useMemo(
-    () => [...primary.filter((dish) => dish.tier !== 3), ...primary.filter((dish) => dish.tier === 3)],
+    () => primary.some((dish) => dish.ownerDisplayRank !== undefined)
+      ? primary
+      : [...primary.filter((dish) => dish.tier !== 3), ...primary.filter((dish) => dish.tier === 3)],
     [primary]
   );
   const photoSourceList = useMemo(
@@ -221,7 +223,7 @@ export default function TopDishesGrid({
           <DishTile
             dish={hero}
             hero
-            popularityRank={(hero.managementPopularityRank && hero.managementPopularityRank <= 3
+            popularityRank={hero.ownerDisplayRank !== undefined ? undefined : (hero.managementPopularityRank && hero.managementPopularityRank <= 3
               ? hero.managementPopularityRank
               : 1) as 1 | 2 | 3}
             variantCount={variantCounts.get(hero.id) ?? 1}

@@ -36,13 +36,9 @@ export default function PhotoSourceSheet({
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const libraryInputRef = useRef<HTMLInputElement>(null);
   const [mounted, setMounted] = useState(false);
-  const [rightsAccepted, setRightsAccepted] = useState(false);
   const selectedSource = useRef<"camera" | "library">("library");
 
   useEffect(() => setMounted(true), []);
-  useEffect(() => {
-    if (open) setRightsAccepted(false);
-  }, [open]);
   useEffect(() => {
     if (!mounted) return;
     const cancelled = () => {
@@ -100,21 +96,13 @@ export default function PhotoSourceSheet({
           >
             <div className="w-9 h-1 rounded-full bg-white/15 mx-auto mb-4" />
 
-            <label className="flex items-start gap-3 px-3 py-3 mb-2 rounded-2xl bg-white/5 text-left">
-              <input
-                type="checkbox"
-                checked={rightsAccepted}
-                onChange={(event) => setRightsAccepted(event.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-orange-500"
-              />
-              <span className="text-[12.5px] leading-relaxed text-white/75">
-                I took this photo or have permission to share it, and I allow SeeFood to
-                display it with this dish.
-              </span>
-            </label>
+            <p id="photo-attestation" className="px-3 py-3 mb-2 rounded-2xl bg-white/5 text-left text-[12.5px] leading-relaxed text-white/75">
+              * By sharing a photo, I confirm I took it or have permission to share it,
+              and I allow SeeFood to display it with this dish.
+            </p>
 
             <button
-              disabled={!rightsAccepted}
+              aria-describedby="photo-attestation"
               onClick={() => {
                 selectedSource.current = "camera";
                 onSourceChoice?.("camera");
@@ -132,7 +120,7 @@ export default function PhotoSourceSheet({
             </button>
 
             <button
-              disabled={!rightsAccepted}
+              aria-describedby="photo-attestation"
               onClick={() => {
                 selectedSource.current = "library";
                 onSourceChoice?.("library");

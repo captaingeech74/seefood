@@ -105,6 +105,8 @@ export default function RestaurantHeader({
   onChangeRestaurant,
   onSuggestDish,
   onOpenReveal,
+  ownerPreview = false,
+  onToggleOwnerPreview,
 }: {
   restaurant: Restaurant | null;
   /** Raw (undeduped) dish photo pool — deduped here to one entry per dish name for the search list. */
@@ -114,6 +116,8 @@ export default function RestaurantHeader({
   onSuggestDish: (initialName?: string) => void;
   /** Same signature TopDishesGrid uses — jumps straight into the Reveal at the matched dish. */
   onOpenReveal: (list: DishPhoto[], index: number, allPhotos: DishPhoto[]) => void;
+  ownerPreview?: boolean;
+  onToggleOwnerPreview?: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
@@ -454,10 +458,11 @@ export default function RestaurantHeader({
             </button>
             <button
               type="button"
-              onClick={() => setClaimOpen(true)}
+              onClick={() => onToggleOwnerPreview ? onToggleOwnerPreview() : setClaimOpen(true)}
+              aria-pressed={onToggleOwnerPreview ? ownerPreview : undefined}
               className="hit-target relative min-h-8 px-2.5 rounded-full border border-white/12 bg-white/7 text-[10.5px] font-bold text-white/65 active:bg-white/12 active:scale-95 transition-all whitespace-nowrap"
             >
-              Own this restaurant?
+              {ownerPreview ? "Owner preview: on · Turn off" : "Own this restaurant?"}
             </button>
           </div>
         </div>

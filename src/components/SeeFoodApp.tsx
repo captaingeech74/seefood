@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { Restaurant, DishPhoto } from "@/lib/types";
 import RestaurantHeader from "@/components/RestaurantHeader";
 import TopDishesGrid from "@/components/TopDishesGrid";
@@ -11,6 +12,9 @@ import LoadingScreen from "@/components/LoadingScreen";
 import SuggestDishModal from "@/components/SuggestDishModal";
 import { trackAppOpen } from "@/lib/analytics";
 import { contributionDraftKey, parseContributionDraft } from "@/lib/contributionDraft";
+import { applyOwnerPresentation, canPreviewOwnership, emptyOwnerPresentation, OWNER_PREVIEW_KEY, parseOwnerPresentation, type OwnerPresentation } from "@/lib/ownerPresentation";
+
+const OwnerMenuEditor = dynamic(() => import("@/components/OwnerMenuEditor"), { ssr: false });
 
 type AppState =
   | "locating"
@@ -58,6 +62,32 @@ export default function SeeFoodApp({ initialPlaceId }: { initialPlaceId?: string
   const [reveal, setReveal] = useState<{ list: DishPhoto[]; index: number; allPhotos: DishPhoto[] } | null>(null);
   // null = closed; { initialName } = open, optionally prefilled (e.g. from a failed dish search).
   const [suggest, setSuggest] = useState<{ initialName?: string } | null>(null);
+  const [ownerPresentation, setOwnerPresentation] = useState(emptyOwnerPresentation);
+  const [ownerEditorOpen, setOwnerEditorOpen] = useState(false);
+  const [ownerStorageError, setOwnerStorageError] = useState("");
+  const ownerPreview = canPreviewOwnership(restaurant) && ownerPresentation.enabled;
+  const visibleDishes = useMemo(() => ownerPreview ? applyOwnerPresentation(dishes, ownerPresentation) : dishes, [dishes, ownerPresentation, ownerPreview]);
+
+  useEffect(() => {
+    try { setOwnerPresentation(parseOwnerPresentation(localStorage.getItem(OWNER_PREVIEW_KEY))); } catch { /* Preview remains available in memory. */ }
+    const sync = (event: StorageEvent) => {
+      if (event.key === OWNER_PREVIEW_KEY || event.key === null) setOwnerPresentation(parseOwnerPresentation(event.newValue));
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+
+  const saveOwnerPresentation = (next: OwnerPresentation): boolean => {
+    try {
+      localStorage.setItem(OWNER_PREVIEW_KEY, JSON.stringify(next));
+      setOwnerPresentation(next);
+      setOwnerStorageError("");
+      return true;
+    } catch {
+      setOwnerStorageError("Owner preview needs browser storage to save. Enable storage and try again.");
+      return false;
+    }
+  };
   // Preserves map pan/zoom across opens (PRD §4.4 "back preserves map position") —
   // only used on re-open, not the first cold explore entry, which centers fresh.
   const [lastMapView, setLastMapView] = useState<MapView | null>(null);
@@ -306,7 +336,12 @@ export default function SeeFoodApp({ initialPlaceId }: { initialPlaceId?: string
     <main className="min-h-screen bg-[#0a0a0a] max-w-3xl mx-auto">
       <RestaurantHeader
         restaurant={restaurant}
-        dishes={dishes}
+        dishes={visibleDishes}
+        ownerPreview={ownerPreview}
+        onToggleOwnerPreview={canPreviewOwnership(restaurant) ? () => {
+          saveOwnerPresentation({ ...ownerPresentation, enabled: !ownerPresentation.enabled });
+          setOwnerEditorOpen(false);
+        } : undefined}
         onChangeRestaurant={() => {
           setMapRecoveryMode(false);
           setState("map_open");
@@ -315,10 +350,16 @@ export default function SeeFoodApp({ initialPlaceId }: { initialPlaceId?: string
         onOpenReveal={(list, index, allPhotos) => setReveal({ list, index, allPhotos })}
       />
 
-      {!dishesLoading && <PopularDishes dishes={popularDishes} />}
+      {ownerStorageError && <p role="alert" className="p-4 text-sm text-red-300">{ownerStorageError}</p>}
+      {ownerPreview && <section className="mx-4 mt-3 p-3 rounded-2xl border border-orange-400/30 bg-orange-400/5 flex items-center gap-3">
+        <div className="flex-1"><p className="font-bold text-sm text-orange-300">Paid owner preview</p><p className="text-xs text-white/50">This device only · no charges</p></div>
+        <button onClick={() => setOwnerEditorOpen(true)} disabled={dishesLoading} className="min-h-11 px-4 rounded-xl bg-[var(--accent)] text-sm font-bold disabled:opacity-40">Edit menu</button>
+      </section>}
+
+      {!dishesLoading && <PopularDishes dishes={ownerPreview ? popularDishes.filter((name) => visibleDishes.some((photo) => photo.dishName?.toLowerCase() === name.toLowerCase())) : popularDishes} />}
 
       <TopDishesGrid
-        dishes={dishes}
+        dishes={visibleDishes}
         loading={state === "loading_dishes" || dishesLoading}
         finalized={dishesFinal}
         resetKey={restaurant?.placeId || restaurant?.id || ""}
@@ -326,6 +367,8 @@ export default function SeeFoodApp({ initialPlaceId }: { initialPlaceId?: string
         onAddMissing={() => setSuggest({})}
         restaurantName={restaurant?.name}
       />
+
+      {ownerPreview && ownerEditorOpen && <OwnerMenuEditor photos={dishes} value={ownerPresentation} onSave={saveOwnerPresentation} onClose={() => setOwnerEditorOpen(false)} />}
 
       {suggest && restaurant && (
         <SuggestDishModal

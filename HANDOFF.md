@@ -19,6 +19,13 @@ MSAs, and finally all 387 MSAs.
 
 ## Current State
 
+- November 6: LRay’s has a device-local paid-owner preview: dish descriptions,
+  drag/keyboard/tap reorder, Hide/Show, and typed-confirmation preview deletion.
+  Toggle via “Own this restaurant?” in expanded restaurant details. No real
+  merchant authorization or public owner writes were added; keep that boundary
+  explicit. Photo selection no longer requires a checkbox; starred attestation
+  and server rights/moderation remain. See `docs/OWNER_VISUAL_MENU.md`.
+
 - November 5: Maple Grove's website/platform enrichment adds multiple useful
   gallery photos, not just a first image. Raw/rendered evidence merges, visible
   full-address proof supplements JSON-LD, and explicit branch ordering links
