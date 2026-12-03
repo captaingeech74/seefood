@@ -3,10 +3,12 @@ import type { DishPhoto, Restaurant } from "./types";
 /** This ID is a product-test fixture, never a server authorization credential. */
 export const OWNER_PREVIEW_PLACE_ID = "ChIJa7SNNcl_24ARGN-49KRUqPI";
 export const OWNER_PREVIEW_KEY = "seefood-owner-preview-v1";
+export interface PublicOwnerLayout { order: string[]; showHero: boolean }
 export interface OwnerPresentation {
   version: 1;
   enabled: boolean;
   order: string[];
+  showHero?: boolean;
   descriptions: Record<string, string>;
   hidden: string[];
   deleted: string[];
@@ -28,12 +30,22 @@ export function parseOwnerPresentation(raw: string | null): OwnerPresentation {
       ? Array.from(new Set(list.filter((item): item is string => typeof item === "string" && item.length <= 500))).slice(0, 2000) : [];
     return {
       version: 1, enabled: value.enabled === true,
+      ...(typeof value.showHero === "boolean" ? { showHero: value.showHero } : {}),
       order: strings(value.order), hidden: strings(value.hidden), deleted: strings(value.deleted),
       descriptions: Object.fromEntries(Object.entries(value.descriptions && typeof value.descriptions === "object" ? value.descriptions : {})
         .filter(([key, description]) => key.length <= 500 && typeof description === "string")
         .slice(0, 2000).map(([key, description]) => [key, (description as string).slice(0, 2000)])),
     };
   } catch { return emptyOwnerPresentation(); }
+}
+
+export function parsePublicOwnerLayout(value: unknown): PublicOwnerLayout | null {
+  if (!value || typeof value !== "object") return null;
+  const { order, showHero } = value as Record<string, unknown>;
+  if (typeof showHero !== "boolean" || !Array.isArray(order) || order.length > 100 ||
+      order.some((key) => typeof key !== "string" || key.length > 500 || !/^(dish|photo):[\s\S]+/.test(key)) ||
+      new Set(order).size !== order.length) return null;
+  return { order, showHero };
 }
 export function applyOwnerPresentation(photos: DishPhoto[], presentation: OwnerPresentation): DishPhoto[] {
   const excluded = new Set([...presentation.hidden, ...presentation.deleted]);

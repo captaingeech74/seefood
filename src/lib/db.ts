@@ -134,6 +134,17 @@ function rowToDishPhoto(p: PhotoRow, menuItem?: MenuItemRow): DishPhoto {
  * and must never be treated as fetchable/overwritable by the live path,
  * regardless of how stale their timestamp looks.
  */
+export async function getLRaysPublicLayout(): Promise<import("./ownerPresentation").PublicOwnerLayout | null> {
+  const { data, error } = await supabase.from("lrays_public_layout").select("dish_order,show_hero").eq("id", 1).maybeSingle();
+  if (error) throw error;
+  return data ? { order: data.dish_order, showHero: data.show_hero } : null;
+}
+
+export async function saveLRaysPublicLayout(layout: import("./ownerPresentation").PublicOwnerLayout): Promise<void> {
+  const { error } = await supabase.from("lrays_public_layout").upsert({ id: 1, dish_order: layout.order, show_hero: layout.showHero });
+  if (error) throw error;
+}
+
 export async function getCorpusSnapshot(placeId: string): Promise<CorpusSnapshot | null> {
   const { data: restaurant } = await supabase
     .from("restaurants")

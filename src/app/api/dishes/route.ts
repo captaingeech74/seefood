@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { fetchStreamingCandidates, finalizeWithGemini } from "@/lib/google";
-import { getCorpusSnapshot, persistPipelineResult } from "@/lib/db";
+import { getCorpusSnapshot, getLRaysPublicLayout, persistPipelineResult } from "@/lib/db";
+import { OWNER_PREVIEW_PLACE_ID } from "@/lib/ownerPresentation";
 import { isSeeFoodRestaurantId } from "@/lib/db";
 
 // Gemini analysis of up to 10 images in one batched call, plus source fetches,
@@ -45,9 +46,12 @@ export async function GET(req: NextRequest) {
 
       try {
         // ── Corpus-first: a fresh hit means zero external API calls ───────────
-        const corpus = await getCorpusSnapshot(placeId).catch(() => null);
+        const [corpus, ownerLayout] = await Promise.all([
+          getCorpusSnapshot(placeId).catch(() => null),
+          placeId === OWNER_PREVIEW_PLACE_ID ? getLRaysPublicLayout().catch(() => null) : null,
+        ]);
         if (corpus && (corpus.isFresh || !googleEnabled)) {
-          write({ dishes: renderable(corpus.photos).slice(0, 100), popularDishes: corpus.popularDishes, done: true });
+          write({ dishes: renderable(corpus.photos).slice(0, 100), popularDishes: corpus.popularDishes, done: true, ...(ownerLayout ? { ownerLayout } : {}) });
           controller.close();
           return;
         }

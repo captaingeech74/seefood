@@ -12,7 +12,7 @@ Other restaurants retain the ordinary merchant-claim flow.
 **Edit menu** provides description editing, an explicit rearrange mode with
 touch/mouse drag handles, keyboard sorting and tap-to-move arrows, reversible
 Hide/Show, and deliberate deletion (type DELETE). Changes are drafted until
-Save changes; closing with an unsaved draft asks before discarding it.
+Save preview; closing with an unsaved draft asks before discarding it.
 One card represents the dish and all its photo variants, matching diner-view
 grouping. The first arranged card becomes the lead; editorial order never
 changes popularity, votes, authorship, or source provenance.
@@ -29,13 +29,20 @@ are stored in the preview settings.
 ## Authorization boundary
 
 The existing management dashboard is an unauthenticated product sample, and
-merchant claims are pending requests, not verified sessions. Therefore this
-release does not add public write/delete endpoints or treat a browser flag as
-production authority. The preview allowlist is the exact LRay Google place ID,
-not a name/slug match. The reusable editor/presentation contract can be wired
-to verified merchant sessions later. Real cross-device/public owner editing
-still requires that authorization and a server-persisted owner override layer.
-Do not silently extend this demo shortcut to other restaurants.
+merchant claims are pending requests, not verified sessions. The browser
+preview flag is never production authority. The preview allowlist is the
+exact LRay Google place ID, not a name/slug match.
+
+December 2 update: **Large first photo** controls whether the first tile is
+featured or uses the regular grid. **Save preview** stays local. **Publish
+layout** uses a separate private, LRay-only publishing key and saves only the
+order and first-photo size to a singleton Postgres row. Descriptions, hiding,
+and deletion remain preview-only. Explicit order is read left to right, top
+to bottom, and also drives the diner swipe order. The app defaults to its
+existing layout until a layout is published. The raw key is not stored in the
+browser or server environment; the server has a production-only digest.
+Do not extend this pilot capability to other restaurants; use verified
+merchant accounts for that.
 
 ## Upload consent
 
@@ -74,5 +81,6 @@ also samples; don't present their fixed numbers as measured performance.
   claim flow at Rainbow Oaks, and the immediately enabled photo chooser with
   starred attestation and no checkbox. Both pass without page errors.
 - This QA writes only browser preview state, not public menu/photo records.
-- Rollback code point: `rollback/pre-owner-visual-menu-20261106`. Browser state
-  is versioned and unused if preview is off. No database migration is needed.
+- Initial preview rollback code point: `rollback/pre-owner-visual-menu-20261106`.
+  The December public-layout migration is additive. Reverting the code leaves
+  public dish content untouched and stops reading the standalone layout row.

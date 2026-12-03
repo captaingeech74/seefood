@@ -12,7 +12,7 @@ import LoadingScreen from "@/components/LoadingScreen";
 import SuggestDishModal from "@/components/SuggestDishModal";
 import { trackAppOpen } from "@/lib/analytics";
 import { contributionDraftKey, parseContributionDraft } from "@/lib/contributionDraft";
-import { applyOwnerPresentation, canPreviewOwnership, emptyOwnerPresentation, OWNER_PREVIEW_KEY, parseOwnerPresentation, type OwnerPresentation } from "@/lib/ownerPresentation";
+import { applyOwnerPresentation, canPreviewOwnership, emptyOwnerPresentation, OWNER_PREVIEW_KEY, parseOwnerPresentation, parsePublicOwnerLayout, type OwnerPresentation, type PublicOwnerLayout } from "@/lib/ownerPresentation";
 
 const OwnerMenuEditor = dynamic(() => import("@/components/OwnerMenuEditor"), { ssr: false });
 
@@ -63,10 +63,21 @@ export default function SeeFoodApp({ initialPlaceId }: { initialPlaceId?: string
   // null = closed; { initialName } = open, optionally prefilled (e.g. from a failed dish search).
   const [suggest, setSuggest] = useState<{ initialName?: string } | null>(null);
   const [ownerPresentation, setOwnerPresentation] = useState(emptyOwnerPresentation);
+  const [publicLayout, setPublicLayout] = useState<PublicOwnerLayout | null>(null);
   const [ownerEditorOpen, setOwnerEditorOpen] = useState(false);
   const [ownerStorageError, setOwnerStorageError] = useState("");
   const ownerPreview = canPreviewOwnership(restaurant) && ownerPresentation.enabled;
-  const visibleDishes = useMemo(() => ownerPreview ? applyOwnerPresentation(dishes, ownerPresentation) : dishes, [dishes, ownerPresentation, ownerPreview]);
+  const lrays = canPreviewOwnership(restaurant);
+  const effectiveOwner = useMemo(() => ({
+    ...ownerPresentation,
+    order: ownerPresentation.order.length ? ownerPresentation.order : publicLayout?.order ?? ownerPresentation.order,
+    showHero: ownerPresentation.showHero ?? publicLayout?.showHero ?? true,
+  }), [ownerPresentation, publicLayout]);
+  const visibleDishes = useMemo(() => {
+    if (!lrays) return dishes;
+    if (ownerPreview) return applyOwnerPresentation(dishes, effectiveOwner);
+    return publicLayout?.order.length ? applyOwnerPresentation(dishes, { ...emptyOwnerPresentation(), order: publicLayout.order }) : dishes;
+  }, [dishes, effectiveOwner, lrays, ownerPreview, publicLayout]);
 
   useEffect(() => {
     try { setOwnerPresentation(parseOwnerPresentation(localStorage.getItem(OWNER_PREVIEW_KEY))); } catch { /* Preview remains available in memory. */ }
@@ -98,6 +109,7 @@ export default function SeeFoodApp({ initialPlaceId }: { initialPlaceId?: string
     setDishesLoading(true);
     setDishesFinal(false);
     setDishes([]);
+    setPublicLayout(null);
     setPopularDishes([]);
     window.scrollTo({ top: 0, behavior: "instant" });
     try {
@@ -133,6 +145,7 @@ export default function SeeFoodApp({ initialPlaceId }: { initialPlaceId?: string
           if (!line.trim()) continue;
           const chunk = JSON.parse(line);
           setDishes(chunk.dishes ?? []);
+          if (chunk.ownerLayout) setPublicLayout(parsePublicOwnerLayout(chunk.ownerLayout));
           if (chunk.popularDishes) setPopularDishes(chunk.popularDishes);
           if (chunk.done) setDishesFinal(true);
           if (first) {
@@ -360,6 +373,7 @@ export default function SeeFoodApp({ initialPlaceId }: { initialPlaceId?: string
 
       <TopDishesGrid
         dishes={visibleDishes}
+        showHero={!lrays || (ownerPreview ? effectiveOwner.showHero : publicLayout?.showHero ?? true)}
         loading={state === "loading_dishes" || dishesLoading}
         finalized={dishesFinal}
         resetKey={restaurant?.placeId || restaurant?.id || ""}
@@ -368,7 +382,7 @@ export default function SeeFoodApp({ initialPlaceId }: { initialPlaceId?: string
         restaurantName={restaurant?.name}
       />
 
-      {ownerPreview && ownerEditorOpen && <OwnerMenuEditor photos={dishes} value={ownerPresentation} onSave={saveOwnerPresentation} onClose={() => setOwnerEditorOpen(false)} />}
+      {ownerPreview && ownerEditorOpen && <OwnerMenuEditor photos={dishes} value={effectiveOwner} onSave={saveOwnerPresentation} onPublished={setPublicLayout} onClose={() => setOwnerEditorOpen(false)} />}
 
       {suggest && restaurant && (
         <SuggestDishModal

@@ -7,7 +7,7 @@ import { SortableContext, useSortable, sortableKeyboardCoordinates, rectSortingS
 import { CSS } from "@dnd-kit/utilities";
 import type { DishPhoto } from "@/lib/types";
 import { dedupeToPrimary } from "@/lib/dishGrouping";
-import { applyOwnerPresentation, moveOwnerItem, ownerDishKey, type OwnerPresentation } from "@/lib/ownerPresentation";
+import { applyOwnerPresentation, moveOwnerItem, ownerDishKey, parsePublicOwnerLayout, type OwnerPresentation, type PublicOwnerLayout } from "@/lib/ownerPresentation";
 
 function SortableDish({ photo, index, count, rearranging, hidden, onMove, onEdit, onHide, onDelete }: {
   photo: DishPhoto; index: number; count: number; rearranging: boolean; hidden: boolean;
@@ -38,8 +38,8 @@ function SortableDish({ photo, index, count, rearranging, hidden, onMove, onEdit
   </article>;
 }
 
-export default function OwnerMenuEditor({ photos, value, onSave, onClose }: {
-  photos: DishPhoto[]; value: OwnerPresentation; onSave: (value: OwnerPresentation) => boolean; onClose: () => void;
+export default function OwnerMenuEditor({ photos, value, onSave, onPublished, onClose }: {
+  photos: DishPhoto[]; value: OwnerPresentation; onSave: (value: OwnerPresentation) => boolean; onPublished: (layout: PublicOwnerLayout) => void; onClose: () => void;
 }) {
   const [draft, setDraft] = useState(value);
   const [rearranging, setRearranging] = useState(false);
@@ -50,6 +50,8 @@ export default function OwnerMenuEditor({ photos, value, onSave, onClose }: {
   const [message, setMessage] = useState("");
   const [showHidden, setShowHidden] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const primary = useMemo(() => dedupeToPrimary(applyOwnerPresentation(photos, { ...draft, hidden: [] })).primary, [photos, draft]);
@@ -69,10 +71,31 @@ export default function OwnerMenuEditor({ photos, value, onSave, onClose }: {
     setMessage("Order updated. Save changes when you’re done.");
   };
   const close = () => {
+    if (publishing) return;
     const hasDescriptionDraft = editing && description !== (editing.dishDescription || "");
     if ((hasDescriptionDraft || JSON.stringify(value) !== JSON.stringify(draft)) && !window.confirm("Discard your unsaved menu changes?")) return;
     onClose();
   };
+  async function publish(key: string) {
+    setPublishing(true);
+    setMessage("");
+    try {
+      const valid = new Set(photos.map(ownerDishKey));
+      const response = await fetch("/api/management/lrays-layout", {
+        method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key.trim()}` },
+        body: JSON.stringify({ order: draft.order.filter((item) => valid.has(item)), showHero: draft.showHero !== false }),
+      });
+      const result = await response.json();
+      const layout = parsePublicOwnerLayout(result.layout);
+      if (!response.ok || !layout) { setMessage(result.error || "Layout could not be published."); return; }
+      onPublished(layout);
+      onSave({ ...draft, ...layout });
+      setDraft({ ...draft, ...layout });
+      setPublishOpen(false);
+      setMessage("Layout published. Diners will see it when they open or reload LRay’s.");
+    } catch { setMessage("Layout could not be published. Try again."); }
+    finally { setPublishing(false); }
+  }
   return createPortal(<div className="fixed inset-0 z-[150] bg-black/80 flex justify-center items-end sm:items-center" onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
     <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="owner-menu-title" className="w-full max-w-3xl h-[94dvh] sm:h-[90dvh] bg-[#111] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden outline-none"
       onKeyDown={(event) => {
@@ -86,10 +109,14 @@ export default function OwnerMenuEditor({ photos, value, onSave, onClose }: {
       }}>
       <header className="p-4 border-b border-white/10 shrink-0">
         <div className="flex items-center gap-3"><div className="flex-1"><p className="text-xs text-orange-300 font-semibold">Paid owner preview · this device only</p><h2 id="owner-menu-title" className="font-bold text-xl">Your visual menu</h2></div><button onClick={close} aria-label="Close owner editor" className="min-w-11 min-h-11 rounded-full bg-white/10">×</button></div>
-        <p className="text-xs text-white/55 mt-2">Changes here do not alter the public restaurant. Each card includes all photos of that dish.</p>
+        <p className="text-xs text-white/55 mt-2">Descriptions and hidden or deleted cards stay private. Publishing shares only the photo order and size setting.</p>
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={draft.showHero !== false} onChange={(event) => setDraft({ ...draft, showHero: event.target.checked })} className="h-4 w-4 accent-orange-500" />
+          Large first photo
+        </label>
         <div className="flex gap-2 mt-3"><button onClick={() => { setRearranging(!rearranging); setShowHidden(false); }} aria-pressed={rearranging} className={`min-h-11 px-3 rounded-xl text-sm font-bold ${rearranging ? "bg-[var(--accent)]" : "bg-white/10"}`}>{rearranging ? "Done arranging" : "Rearrange"}</button>
           <button onClick={() => { setShowHidden(!showHidden); setRearranging(false); }} aria-pressed={showHidden} className="min-h-11 px-3 rounded-xl bg-white/10 text-sm">{showHidden ? "Visible dishes" : `Hidden (${draft.hidden.filter((key) => !draft.deleted.includes(key)).length})`}</button></div>
-        {rearranging && <p className="text-xs text-orange-200 mt-2">Drag the orange handles, or use the arrows. First card becomes the lead dish.</p>}
+        {rearranging && <p className="text-xs text-orange-200 mt-2">Drag the orange handles, or use the arrows. The first card stays first in either layout.</p>}
       </header>
       <div className="flex-1 overflow-y-auto p-4">
         {editing ? <form onSubmit={(event) => { event.preventDefault(); setDraft((current) => ({ ...current, descriptions: { ...current.descriptions, [ownerDishKey(editing)]: description.trim() } })); setEditing(null); setMessage("Description updated. Save changes when you’re done."); }}>
@@ -116,7 +143,14 @@ export default function OwnerMenuEditor({ photos, value, onSave, onClose }: {
       </div>
       <footer className="border-t border-white/10 p-4 shrink-0" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
         <p role="status" className="text-xs text-white/65 mb-2 min-h-4">{message}</p>
-        <button disabled={!!editing || !!deleting} onClick={() => { if (onSave(draft)) onClose(); else setMessage("Could not save on this device. Your draft is still here; free storage and try again."); }} className="w-full min-h-12 rounded-xl bg-[var(--accent)] font-bold disabled:opacity-35">Save changes</button>
+        {publishOpen ? <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void publish(String(new FormData(event.currentTarget).get("layoutKey") ?? "")); }}>
+          <input aria-label="Private publishing key" name="layoutKey" type="password" required autoComplete="off" maxLength={64} className="min-h-11 min-w-0 flex-1 rounded-lg bg-white/10 px-2" placeholder="Private publishing key" />
+          <button disabled={publishing || !!editing || !!deleting} className="min-h-11 rounded-lg bg-[var(--accent)] px-3 font-bold disabled:opacity-35">Publish</button>
+          <button type="button" disabled={publishing} onClick={() => setPublishOpen(false)} className="min-h-11 px-2">Cancel</button>
+        </form> : <div className="grid grid-cols-2 gap-2">
+          <button disabled={!!editing || !!deleting} onClick={() => { if (onSave(draft)) onClose(); else setMessage("Could not save on this device. Your draft is still here; free storage and try again."); }} className="min-h-12 rounded-xl bg-white/10 font-bold disabled:opacity-35">Save preview</button>
+          <button disabled={!!editing || !!deleting} onClick={() => setPublishOpen(true)} className="min-h-12 rounded-xl bg-[var(--accent)] font-bold disabled:opacity-35">Publish layout</button>
+        </div>}
       </footer>
     </div>
   </div>, document.body);

@@ -50,6 +50,7 @@ export default function TopDishesGrid({
   onOpenReveal,
   onAddMissing,
   restaurantName,
+  showHero = true,
 }: {
   dishes: DishPhoto[];
   loading: boolean;
@@ -59,6 +60,7 @@ export default function TopDishesGrid({
   onOpenReveal: (rankedList: DishPhoto[], startIndex: number, allPhotos: DishPhoto[]) => void;
   onAddMissing: () => void;
   restaurantName?: string;
+  showHero?: boolean;
 }) {
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [columnCount, setColumnCount] = useState(2);
@@ -212,8 +214,9 @@ export default function TopDishesGrid({
     );
   }
 
-  const hero = rankedList[0];
-  const visibleRest = rankedList.slice(1, visibleCount);
+  const hero = showHero ? rankedList[0] : undefined;
+  const visibleRest = rankedList.slice(hero ? 1 : 0, visibleCount);
+  const explicitlyOrdered = rankedList.some((dish) => dish.ownerDisplayRank !== undefined);
   const visibleColumns = balanceGalleryColumns(visibleRest, columnCount);
 
   return (
@@ -233,7 +236,14 @@ export default function TopDishesGrid({
         </div>
       )}
 
-      {visibleRest.length > 0 && (
+      {explicitlyOrdered && visibleRest.length > 0 ? (
+        <div className="grid grid-cols-2 items-start gap-x-2.5 sm:grid-cols-3 lg:grid-cols-4">
+          {visibleRest.map((dish, index) => (
+            <DishTile key={dish.id} dish={dish} variantCount={variantCounts.get(dish.id) ?? 1}
+              sourceMix={sourceMixes.get(dish.id)} onOpen={() => onOpenReveal(rankedList, index + (hero ? 1 : 0), dishes)} />
+          ))}
+        </div>
+      ) : visibleRest.length > 0 && (
         <div className="flex items-start gap-2.5">
           {visibleColumns.map((column, columnIndex) => (
             <div key={columnIndex} className="min-w-0 flex-1">
